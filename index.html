@@ -2007,6 +2007,25 @@ function predictLoc(loc,sightings,forecast,alarmBoost,mobBoost){
     if(isBreedingSeason)recentBoost=Math.min(recentBoost+8,recentBoost||8);
   }
 
+  // Afternoon return (31 Dec 2026): on 9 of 24 days since 2025 with a morning (before 12:00) sighting at Base,
+  // another Base sighting followed 4 to 7.5 h after the first. Nothing else covers that gap, because the
+  // recent-sighting boost above ends after 3 h.
+  if(loc.id==="boundary_base"&&recentBoost<10){
+    const mn=getMelbNow();
+    const todayStr=`${mn.getUTCFullYear()}-${String(mn.getUTCMonth()+1).padStart(2,"0")}-${String(mn.getUTCDate()).padStart(2,"0")}`;
+    const nowH=mn.getUTCHours()+mn.getUTCMinutes()/60;
+    const morning=locSightings.filter(s=>s.recordType==="sighting"&&typeof s.timestamp==="string"
+      &&s.timestamp.slice(0,10)===todayStr&&parseInt(s.timestamp.slice(11,13),10)<12);
+    if(morning.length>0){
+      const firstH=Math.min(...morning.map(s=>parseInt(s.timestamp.slice(11,13),10)+parseInt(s.timestamp.slice(14,16),10)/60));
+      const gapH=nowH-firstH;
+      if(gapH>=4&&gapH<=7.5){
+        recentBoost=10;
+        recentNote=recentNote||"🦅 Eagle seen here this morning — an afternoon return happens on about 4 in 10 such days.";
+      }
+    }
+  }
+
   // Alarm direction boost: active alarm + wind could carry eagle to this location
   let alarmNote="";
   if(alarmBoost&&Date.now()<alarmBoost.expiry){
@@ -4010,8 +4029,11 @@ function PredictionMap({mobBoost=null, predictions, sightings, weather, alarmBoo
 // and distance. Tap-to-score outcomes self-calibrate the boost size.
 // ══════════════════════════════════════════════════════════════════════════
 const MOB_CFG={
-  strongBase:30,      // % added at Base for a strong mob (miner mob classifier, NM+Crow, 3+ sentinels)
-  possibleBase:15,    // % added at Base for a possible mob (2 sentinels, or sustained miner alarm)
+  // 31 Dec 2026 review: only ~2-5% of mobbing pushes landed within 10 min of a logged Base sighting
+  // (about 10 of 21 Base sightings since 8 Nov got any alert), against the 25% prior. Boost halved
+  // until 10 outcomes are scored in-app and the calibration below takes over.
+  strongBase:15,      // % added at Base for a strong mob (sighting pattern, miner mob classifier, NM+Crow, 3+ sentinels)
+  possibleBase:8,     // % added at Base for a possible mob (sustained miner alarm, ravens sustained, raptor cue)
   holdMin:5,          // full boost for first 5 min
   fadeMin:25,         // linear fade to zero by 25 min
   stackStep:5,stackMax:10, // repeated mobbing inside the window adds up to +10
@@ -4987,8 +5009,9 @@ function PredictTab({mob,onScoreMob,onLogEagle,sightings,weather,predictions,ala
               <div style={{fontSize:11,color:DS.muted,marginTop:1,marginBottom:8}}>Routed in from BirdCall Alert · replaces the old Noisy Miner mic alerts</div>
               <div style={{fontSize:12,color:DS.muted,marginBottom:8,lineHeight:1.6}}>
                 📱 Phone push comes from your BirdCall Alert mobbing topic in the ntfy app. Tapping it opens this tracker.<br/>
-                🔴 STRONG · miner mob call, NM+Crow, sustained alarm with a second sentinel, or 3+ sentinels in 30s · +{MOB_CFG.strongBase}% at Base<br/>
-                🟠 POSSIBLE · 2 sentinel species within 60s, or 10s+ sustained miner alarm · +{MOB_CFG.possibleBase}% at Base<br/>
+                🔴 STRONG · sighting pattern (ravens + Noisy Miner + cockatoo), miner mob call, NM+Crow, sustained alarm with a second sentinel, or 3+ sentinels in 30s · +{MOB_CFG.strongBase}% at Base<br/>
+                🟠 POSSIBLE · ravens calling in 10 of the last 12 min, 10s+ sustained miner alarm, or a sentinel with a BirdNET raptor guess · +{MOB_CFG.possibleBase}% at Base<br/>
+                🕗 Alerts only run 08:00 to 18:30 (dawn chorus gave 13 pushes per sighting before 09:00)<br/>
                 ⏱ Full boost for {MOB_CFG.holdMin} min, fades to zero by {MOB_CFG.fadeMin} min · tapers to {Math.round(MOB_CFG.edgeFactor*100)}% at {MOB_CFG.outerKm} km
               </div>
               {mob&&mob.cal&&<div style={{fontSize:12,color:mob.cal.calibrated?"#4ade80":"#fbbf24",lineHeight:1.5}}>{mob.cal.note}</div>}
