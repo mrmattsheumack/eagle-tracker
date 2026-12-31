@@ -5011,7 +5011,7 @@ function PredictTab({mob,onScoreMob,onLogEagle,sightings,weather,predictions,ala
                 📱 Phone push comes from your BirdCall Alert mobbing topic in the ntfy app. Tapping it opens this tracker.<br/>
                 🔴 STRONG · sighting pattern (ravens + Noisy Miner + cockatoo), miner mob call, NM+Crow, sustained alarm with a second sentinel, or 3+ sentinels in 30s · +{MOB_CFG.strongBase}% at Base<br/>
                 🟠 POSSIBLE · ravens calling in 10 of the last 12 min, 10s+ sustained miner alarm, or a sentinel with a BirdNET raptor guess · +{MOB_CFG.possibleBase}% at Base<br/>
-                🕗 Alerts only run 08:00 to 18:30 (dawn chorus gave 13 pushes per sighting before 09:00)<br/>
+                🕗 Alerts only run 08:00 to 18:30 (since 7 Dec, 07:00 to 07:59 gave 36 pushes and no logged sightings)<br/>
                 ⏱ Full boost for {MOB_CFG.holdMin} min, fades to zero by {MOB_CFG.fadeMin} min · tapers to {Math.round(MOB_CFG.edgeFactor*100)}% at {MOB_CFG.outerKm} km
               </div>
               {mob&&mob.cal&&<div style={{fontSize:12,color:mob.cal.calibrated?"#4ade80":"#fbbf24",lineHeight:1.5}}>{mob.cal.note}</div>}
